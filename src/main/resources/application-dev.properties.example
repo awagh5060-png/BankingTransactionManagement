@@ -1,0 +1,5 @@
+# Copy to application-dev.properties. Credentials are read from environment variables:
+#   DB_URL (optional), DB_USERNAME (optional, default postgres), DB_PASSWORD (required)
+spring.datasource.url=${DB_URL:jdbc:postgresql://localhost:5432/bankdb}
+spring.datasource.username=${DB_USERNAME:postgres}
+spring.datasource.password=${DB_PASSWORD}
