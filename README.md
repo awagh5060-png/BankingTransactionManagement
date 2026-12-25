@@ -69,3 +69,56 @@ POST /api/transactions/withdraw   {"accountNumber":"ACC9946503455","amount":999}
 `BankingApiIntegrationTest` (18 tests): account create/update/validation, deposit, withdraw, insufficient balance,
 transfer success/failure/same account/unknown/closed account, closing, history filters, and a 10-thread concurrent
 withdrawal test. Plus a context-load test.
+
+## Phase 3: AOP fundamentals
+
+**Concepts**
+| Term | Meaning | In this project |
+|---|---|---|
+| Cross-cutting concern | Logic needed in many places (logging, security, timing) | logging deposits |
+| Aspect | Class holding such a concern | `aspect.demo.FundamentalsAspect` |
+| Advice | Code to run, plus when (`@Before`, `@After`, `@Around`...) | `logBeforeDeposit()` |
+| Pointcut | Expression selecting which methods get the advice | `execution(public * ...TransactionService.deposit(..))` |
+| Join point | One concrete method call that matched | a single `deposit(...)` call |
+| Target | The real object being advised | the original `TransactionService` |
+| Proxy | Object Spring injects instead of the target; it runs advice, then calls the target | `TransactionService$$SpringCGLIB$$0` |
+| Weaving | Linking aspects to targets; Spring AOP does it at runtime by creating proxies | at startup |
+
+JDK vs CGLIB: a JDK proxy implements the target's interfaces; CGLIB subclasses the target class. Spring Boot defaults to CGLIB,
+so `TransactionService` (no interface) is proxied as a subclass. Consequence: final classes/methods cannot be advised.
+
+**Demo aspects are off by default.** Enable with `aop.demo.enabled=true` (property or env var `AOP_DEMO_ENABLED=true`).
+Then a deposit logs:
+```
+[AOP @Before] deposit on proxy-wrapped TransactionService with args [DepositRequest[accountNumber=ACC5692781318, amount=50.00, description=p3]]
+```
+Test: `aop/FundamentalsAspectTest` (proxy type checks, advice runs for deposit, not for other methods).
+
+## Phase 4: Advice types
+
+All five advice types live in `aspect.demo.AdviceTypesAspect` (also gated by `aop.demo.enabled=true`).
+
+| Advice | Runs | Attached to | Can see |
+|---|---|---|---|
+| `@Before` | before the method | deposit, transfer | arguments |
+| `@After` | always, like `finally` | deposit, withdraw, transfer | arguments (not result or exception) |
+| `@AfterReturning(returning=)` | only on normal return | transfer | return value (transaction id, reference, status) |
+| `@AfterThrowing(throwing=)` | only when an exception is thrown | withdraw, transfer | the exception (typed: only `InsufficientBalanceException`) |
+| `@Around` | wraps the call | transfer | arguments, result, exception; must call `proceed()` |
+
+**Execution order** for one call (same aspect), outermost first:
+`@Around` start -> `@Before` -> target method -> `@AfterReturning` / `@AfterThrowing` -> `@After` -> `@Around` end.
+Advice only observes an exception; it still reaches the caller (and `@Transactional` still rolls back), so `@Around` must rethrow.
+
+Real output of a successful transfer:
+```
+[Phase4 @Around] transfer start args=[TransferRequest[...amount=1.00...]]
+[Phase4 @Before] transfer args=[TransferRequest[...]]
+[Phase4 @AfterReturning] transfer -> transactionId=8 reference=TXN-A626E254431942B1 status=COMPLETED
+[Phase4 @After] transfer processing complete
+[Phase4 @Around] transfer returned TransactionResponse[...] in 4 ms
+```
+A transfer with insufficient balance replaces `@AfterReturning` with `@AfterThrowing` and ends with
+`[Phase4 @Around] transfer threw InsufficientBalanceException after 4 ms`.
+
+Tests: `aop/AdviceTypesAspectTest` (11 tests: one or more per advice, plus success and failure ordering).
