@@ -5,12 +5,15 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.springframework.data.annotation.CreatedBy;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 import org.hibernate.annotations.Check;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
+@EntityListeners(AuditingEntityListener.class)
 @Table(name = "accounts", indexes = @Index(name = "idx_accounts_email", columnList = "email"))
 @Check(constraints = "balance >= 0")
 @Getter
@@ -43,6 +46,11 @@ public class Account {
 
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
+
+    /** Username of the logged-in user who opened the account; null for accounts created before logins existed. */
+    @CreatedBy
+    @Column(name = "owner_username", updatable = false, length = 50)
+    private String ownerUsername;
 
     /** Optimistic-lock safety net on top of the pessimistic lock used for money movement. */
     @Version

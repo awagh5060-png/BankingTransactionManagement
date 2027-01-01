@@ -7,6 +7,9 @@ import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -33,6 +36,22 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AccountClosedException.class)
     public ResponseEntity<ApiResponse<Void>> closed(AccountClosedException ex) {
         return build(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    @ExceptionHandler(UsernameTakenException.class)
+    public ResponseEntity<ApiResponse<Void>> usernameTaken(UsernameTakenException ex) {
+        return build(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ApiResponse<Void>> notLoggedIn(AuthenticationException ex) {
+        return build(HttpStatus.UNAUTHORIZED, ex instanceof BadCredentialsException
+                ? "Invalid username or password" : "Please log in");
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ApiResponse<Void>> accessDenied(AccessDeniedException ex) {
+        return build(HttpStatus.FORBIDDEN, "You do not have access to this account");
     }
 
     @ExceptionHandler(InvalidTransactionException.class)

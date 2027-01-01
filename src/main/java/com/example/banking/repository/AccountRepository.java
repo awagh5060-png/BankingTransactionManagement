@@ -7,11 +7,16 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface AccountRepository extends JpaRepository<Account, Long> {
 
     boolean existsByAccountNumber(String accountNumber);
+
+    Optional<Account> findByAccountNumber(String accountNumber);
+
+    List<Account> findByOwnerUsernameOrderById(String ownerUsername);
 
     /** SELECT ... FOR UPDATE: other transactions wait here until we commit or roll back. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)

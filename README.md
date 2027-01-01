@@ -37,13 +37,39 @@ Packages under `com.example.banking`: `controller`, `service`, `repository`, `en
 3. Run: `./mvnw spring-boot:run` (server on http://localhost:8080). Tables are created automatically (`ddl-auto=update`).
 4. Test: `./mvnw verify` (uses in-memory H2, no PostgreSQL needed).
 
+## Web app and login
+The React app (Vite) lives in `frontend/`. Start the backend first, then:
+```
+cd frontend
+npm install
+npm run dev
+```
+Open http://localhost:5173, choose **Create a login**, then open an account.
+
+- **Connection:** the browser only talks to Vite, which forwards `/api` to `http://localhost:8080` (`vite.config.js`;
+  override with the env var `API_URL`). One origin, so no CORS setup. When you host the built app (`npm run build`),
+  the web server must forward `/api` the same way, and the site must use HTTPS.
+- **Login:** `POST /api/auth/login` returns a JWT, valid for 1 hour (`JWT_LIFETIME`, e.g. `30m`). Send it with every
+  other request as `Authorization: Bearer <token>`. The server keeps no session. Passwords are stored as BCrypt hashes.
+- **Signing key:** set the env var `JWT_SECRET` (at least 32 random characters, never committed). Without it a random
+  key is made at each start, so everyone has to log in again after a restart.
+- **Logout:** the web app forgets the token. The server cannot cancel a token, so a copied one works until it expires;
+  a role change also only counts from the next login.
+- **Ownership:** you see and use only accounts you opened (`accounts.owner_username`), but can transfer to any account.
+  The rules are in `security.AccountAccess`, applied with `@PreAuthorize` on the controllers.
+- **Admin:** set `ADMIN_PASSWORD` (and optionally `ADMIN_USERNAME`, default `admin`) before starting the backend to
+  create a login that can use every account. Accounts created before logins existed have no owner, so only an admin sees them.
+
 ## API
 All responses use `{ "success", "message", "data", "timestamp" }`.
 
 | Method | URL | Success | Notes |
 |---|---|---|---|
+| POST | `/api/auth/register` | 201 | `{fullName, username, password}`; 409 if the username is taken |
+| POST | `/api/auth/login` | 200 | `{username, password}`, returns `{token, user}`; 401 if wrong |
+| GET | `/api/auth/me` | 200 | the logged-in user; 401 if not logged in |
 | POST | `/api/accounts` | 201 | `{accountHolderName, email}` |
-| GET | `/api/accounts` | 200 | |
+| GET | `/api/accounts` | 200 | your accounts; all accounts for an admin |
 | GET | `/api/accounts/{id}` | 200 | 404 if missing |
 | GET | `/api/accounts/{id}/balance` | 200 | |
 | PUT | `/api/accounts/{id}` | 200 | not allowed on closed accounts |
@@ -55,9 +81,12 @@ All responses use `{ "success", "message", "data", "timestamp" }`.
 | GET | `/api/transactions/account/{accountId}` | 200 | newest first |
 | GET | `/api/transactions/account/{accountId}/history` | 200 | optional `type`, `from`, `to` (`yyyy-MM-dd`) |
 
-Error codes: 400 validation or invalid request, 404 not found, 409 closed account or concurrent update, 422 insufficient balance.
+Everything except register and login needs a login.
+
+Error codes: 400 validation or invalid request, 401 not logged in, 403 not your account, 404 not found, 409 closed account or concurrent update, 422 insufficient balance.
 
 Postman collection: `postman/BankingAOP.postman_collection.json` (run the folders top to bottom).
+Run **Login** first: it registers a Postman user, logs in, and saves the token that all other requests send.
 
 ### Example
 ```

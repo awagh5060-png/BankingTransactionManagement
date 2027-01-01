@@ -52,6 +52,11 @@ public class AccountService {
     }
 
     @Transactional(readOnly = true)
+    public List<AccountResponse> getAccountsOwnedBy(String username) {
+        return accountRepository.findByOwnerUsernameOrderById(username).stream().map(accountMapper::toResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
     public BalanceResponse getBalance(Long id) {
         Account account = findById(id);
         return new BalanceResponse(account.getId(), account.getAccountNumber(), account.getBalance());

@@ -5,6 +5,7 @@ import com.example.banking.repository.TransactionRepository;
 import com.jayway.jsonpath.JsonPath;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -18,6 +19,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 /** Shared request and envelope helpers for the MockMvc tests. */
 @AutoConfigureMockMvc
+@Import(AdminRequests.class)
 abstract class ApiTestSupport {
 
     @Autowired MockMvc mvc;
