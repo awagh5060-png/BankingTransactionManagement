@@ -40,6 +40,17 @@ Packages under `com.example.banking`: `controller`, `service`, `repository`, `en
 ## API
 All responses use `{ "success", "message", "data", "timestamp" }`.
 
+### Authentication (JWT)
+Register or log in, then send `Authorization: Bearer <token>` on every other request.
+
+| Method | URL | Success | Notes |
+|---|---|---|---|
+| POST | `/api/auth/register` | 201 | `{username, password}` (password 8-72 characters); 409 if taken |
+| POST | `/api/auth/login` | 200 | 401 on wrong username or password |
+
+Tokens are HS256 and last 1 hour (`JWT_EXPIRATION`). Set `JWT_SECRET` (at least 32 bytes) so tokens survive restarts.
+There are no roles or account ownership: any logged-in user can use every account.
+
 | Method | URL | Success | Notes |
 |---|---|---|---|
 | POST | `/api/accounts` | 201 | `{accountHolderName, email}` |
@@ -55,7 +66,7 @@ All responses use `{ "success", "message", "data", "timestamp" }`.
 | GET | `/api/transactions/account/{accountId}` | 200 | newest first |
 | GET | `/api/transactions/account/{accountId}/history` | 200 | optional `type`, `from`, `to` (`yyyy-MM-dd`) |
 
-Error codes: 400 validation or invalid request, 404 not found, 409 closed account or concurrent update, 422 insufficient balance.
+Error codes: 400 validation or invalid request, 401 missing/invalid token, 404 not found, 409 closed account or concurrent update, 422 insufficient balance.
 
 Postman collection: `postman/BankingAOP.postman_collection.json` (run the folders top to bottom).
 

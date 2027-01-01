@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Banking REST API (`com.example.banking`) built as a **Spring AOP learning project**: the banking code comes first (Phases 1–2 done), and AOP aspects are meant to be added on top in later phases (Phase 3+) without changing business code. Planned but not yet existing packages: `aspect`, `annotation`, `config`. Stack: Java 21, Spring Boot 4.2.1, Maven, PostgreSQL, Spring Data JPA, `spring-boot-starter-aspectj`, Lombok. Spring Boot 4 uses the new starter names (e.g. `spring-boot-starter-webmvc`, `*-test` starters).
+Banking REST API (`com.example.banking`) built as a **Spring AOP learning project**: the banking code comes first (Phases 1–2 done), and AOP aspects are meant to be added on top in later phases (Phase 3+) without changing business code. Packages `aspect` and `config` exist; `annotation` is planned. Stack: Java 21, Spring Boot 4.2.1, Maven, PostgreSQL, Spring Data JPA, `spring-boot-starter-aspectj`, Lombok. Spring Boot 4 uses the new starter names (e.g. `spring-boot-starter-webmvc`, `*-test` starters).
 
 ## Commands
 
@@ -24,6 +24,8 @@ No linter is configured.
 - Tests do **not** need PostgreSQL: `src/test/resources/application.properties` points at in-memory H2 in PostgreSQL mode with `create-drop`.
 
 ## Architecture
+
+Security: stateless JWT (`config.SecurityConfig`, `service.AuthService`). `/api/auth/**` is public; everything else needs a Bearer token. No roles or account ownership.
 
 Layering: `controller -> service -> repository -> DB`, with record DTOs in `dto.request` / `dto.response`, hand-written `mapper` classes between entities and responses, and `util.AccountNumberGenerator`.
 
